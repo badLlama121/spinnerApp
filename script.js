@@ -1,38 +1,51 @@
 const wheel = document.getElementById("wheel");
 const result = document.getElementById("result");
+const labelsOverlay = document.getElementById("labels-overlay");
 
 const totalSegments = 12;
 const degreesPerSegment = 360 / totalSegments;
 let rotation = 0;
 let spinning = false;
 let pendingWinner = null;
-const labels = [];
-
-function getLabelRadius() {
-  return wheel.clientWidth * 0.39;
-}
+let rafId = null;
+const labelEls = [];
 
 function addLabels() {
-  const labelRadius = getLabelRadius();
-
   for (let i = 1; i <= totalSegments; i += 1) {
-    const centerAngle = (i - 0.5) * degreesPerSegment;
     const label = document.createElement("span");
     label.className = "label";
     label.textContent = String(i);
-    label.dataset.angle = String(centerAngle);
-    label.style.transform = `translate(-50%, -50%) rotate(${centerAngle}deg) translateY(-${labelRadius}px) rotate(-${centerAngle}deg)`;
-    wheel.appendChild(label);
-    labels.push(label);
+    labelsOverlay.appendChild(label);
+    labelEls.push(label);
+  }
+  placeLabels(0);
+}
+
+/** Place each label at the correct x,y for the given wheel rotation (degrees). */
+function placeLabels(wheelAngleDeg) {
+  // offsetWidth includes the border, giving us the full visual diameter
+  const r = wheel.offsetWidth * 0.31;
+  const cx = wheel.offsetWidth / 2;
+  const cy = wheel.offsetHeight / 2;
+
+  for (let idx = 0; idx < labelEls.length; idx += 1) {
+    const segCenter = (idx + 0.5) * degreesPerSegment + wheelAngleDeg;
+    const rad = (segCenter * Math.PI) / 180;
+    labelEls[idx].style.left = `${cx + Math.sin(rad) * r}px`;
+    labelEls[idx].style.top  = `${cy - Math.cos(rad) * r}px`;
   }
 }
 
-function updateLabelPositions() {
-  const labelRadius = getLabelRadius();
+/** Read the browser's current interpolated CSS rotation during a transition. */
+function getComputedWheelAngle() {
+  const m = new DOMMatrix(getComputedStyle(wheel).transform);
+  return Math.atan2(m.b, m.a) * (180 / Math.PI);
+}
 
-  for (const label of labels) {
-    const centerAngle = Number(label.dataset.angle);
-    label.style.transform = `translate(-50%, -50%) rotate(${centerAngle}deg) translateY(-${labelRadius}px) rotate(-${centerAngle}deg)`;
+function animateLabels() {
+  placeLabels(getComputedWheelAngle());
+  if (spinning) {
+    rafId = requestAnimationFrame(animateLabels);
   }
 }
 
@@ -62,6 +75,8 @@ function spin() {
   wheel.style.transform = `rotate(${rotation}deg)`;
 
   result.textContent = "Spinning...";
+
+  rafId = requestAnimationFrame(animateLabels);
 }
 
 wheel.addEventListener("click", spin);
@@ -78,9 +93,15 @@ wheel.addEventListener("transitionend", () => {
   }
 
   spinning = false;
+  cancelAnimationFrame(rafId);
+  rafId = null;
+  placeLabels(rotation);
+
   wheel.disabled = false;
   result.textContent = `Winner: ${pendingWinner}`;
 });
 
 addLabels();
-window.addEventListener("resize", updateLabelPositions);
+window.addEventListener("resize", () => {
+  placeLabels(spinning ? getComputedWheelAngle() : rotation);
+});
