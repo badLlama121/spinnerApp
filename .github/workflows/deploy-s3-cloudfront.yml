@@ -1,0 +1,13 @@
+name: Legacy S3/CloudFront deploy (disabled)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notice
+        run: |
+          echo "This repository now deploys with AWS Amplify + GitHub integration."
+          echo "See DEPLOY_AWS.md for setup steps."
