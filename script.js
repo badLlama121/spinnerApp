@@ -2,7 +2,7 @@ const wheel = document.getElementById("wheel");
 const result = document.getElementById("result");
 const labelsOverlay = document.getElementById("labels-overlay");
 
-const totalSegments = 12;
+const totalSegments = SEGMENTS.length;
 const degreesPerSegment = 360 / totalSegments;
 let rotation = 0;
 let spinning = false;
@@ -10,11 +10,24 @@ let pendingWinner = null;
 let rafId = null;
 const labelEls = [];
 
+function buildWheel() {
+  // Rebuild conic-gradient to match SEGMENTS count
+  const colors = ["#4f46e5", "#22c55e"];
+  const stops = SEGMENTS.map((_, i) => {
+    const start = i * degreesPerSegment;
+    const end = start + degreesPerSegment;
+    return `${colors[i % colors.length]} ${start}deg ${end}deg`;
+  }).join(",\n      ");
+  wheel.style.background = `conic-gradient(from 0deg,\n      ${stops})`;
+}
+
 function addLabels() {
-  for (let i = 1; i <= totalSegments; i += 1) {
+  labelsOverlay.innerHTML = "";
+  labelEls.length = 0;
+  for (let i = 0; i < totalSegments; i += 1) {
     const label = document.createElement("span");
     label.className = "label";
-    label.textContent = String(i);
+    label.textContent = SEGMENTS[i];
     labelsOverlay.appendChild(label);
     labelEls.push(label);
   }
@@ -50,7 +63,7 @@ function animateLabels() {
 }
 
 function randomSegment() {
-  return Math.floor(Math.random() * totalSegments) + 1;
+  return Math.floor(Math.random() * totalSegments);
 }
 
 function spin() {
@@ -64,7 +77,7 @@ function spin() {
   const winner = randomSegment();
   pendingWinner = winner;
 
-  const winnerCenterAngle = (winner - 0.5) * degreesPerSegment;
+  const winnerCenterAngle = (winner + 0.5) * degreesPerSegment;
   const targetModulo = (360 - winnerCenterAngle) % 360;
   const currentModulo = ((rotation % 360) + 360) % 360;
 
@@ -98,9 +111,10 @@ wheel.addEventListener("transitionend", () => {
   placeLabels(rotation);
 
   wheel.disabled = false;
-  result.textContent = `Winner: ${pendingWinner}`;
+  result.textContent = `Winner: ${SEGMENTS[pendingWinner]}`;
 });
 
+buildWheel();
 addLabels();
 window.addEventListener("resize", () => {
   placeLabels(spinning ? getComputedWheelAngle() : rotation);
