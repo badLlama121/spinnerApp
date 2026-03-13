@@ -4,8 +4,8 @@
 //  anything from 2 to 24 (wheel auto-adjusts).
 // ─────────────────────────────────────────────
 const SEGMENTS = [
-  "FU",
-  "Jack",
+  "Hi",
+  "Gunnar",
   "FU",
   "Jack",
   "FU",
